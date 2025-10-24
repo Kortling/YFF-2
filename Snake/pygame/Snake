@@ -1,0 +1,175 @@
+import tkinter
+import random
+ 
+ 
+ROWS = 25
+COLS = 25
+TILE_SIZE = 25
+ 
+WINDOW_WIDTH = TILE_SIZE * COLS
+WINDOW_HEIGHT = TILE_SIZE * ROWS
+SPEED = 100  
+ 
+ 
+class Tile:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+ 
+ 
+ 
+window = tkinter.Tk()
+window.title("🐍 Snake Game")
+window.resizable(False, False)
+ 
+canvas = tkinter.Canvas(
+    window,
+    bg="black",
+    width=WINDOW_WIDTH,
+    height=WINDOW_HEIGHT,
+    borderwidth=0,
+    highlightthickness=0,
+)
+canvas.pack()
+window.update()
+ 
+window_width = window.winfo_width()
+window_height = window.winfo_height()
+screen_width = window.winfo_screenwidth()
+screen_height = window.winfo_screenheight()
+window_x = int((screen_width / 2) - (window_width / 2))
+window_y = int((screen_height / 2) - (window_height / 2))
+window.geometry(f"{window_width}x{window_height}+{window_x}+{window_y}")
+ 
+ 
+snake = [Tile(5 * TILE_SIZE, 5 * TILE_SIZE)]  # start with one tile
+food = Tile(random.randint(0, COLS - 1) * TILE_SIZE, random.randint(0, ROWS - 1) * TILE_SIZE)
+direction = "Right"
+game_over = False
+score = 0
+ 
+ 
+ 
+def draw():
+    canvas.delete("all")
+ 
+    canvas.create_rectangle(
+        food.x, food.y, food.x + TILE_SIZE, food.y + TILE_SIZE, fill="red", outline=""
+    )
+ 
+   
+    for i, segment in enumerate(snake):
+        color = "lime green" if i == 0 else "green"
+        canvas.create_rectangle(
+            segment.x, segment.y, segment.x + TILE_SIZE, segment.y + TILE_SIZE, fill=color, outline=""
+        )
+ 
+ 
+    canvas.create_text(
+        50, 10, fill="white", text=f"Score: {score}", font=("Arial", 12, "bold"), anchor="w"
+    )
+ 
+ 
+def move():
+    global game_over, score, food
+ 
+    if game_over:
+        return
+ 
+    head = snake[0]
+    new_head = Tile(head.x, head.y)
+ 
+    if direction == "Up":
+        new_head.y -= TILE_SIZE
+    elif direction == "Down":
+        new_head.y += TILE_SIZE
+    elif direction == "Left":
+        new_head.x -= TILE_SIZE
+    elif direction == "Right":
+        new_head.x += TILE_SIZE
+ 
+   
+    if (
+        new_head.x < 0
+        or new_head.x >= WINDOW_WIDTH
+        or new_head.y < 0
+        or new_head.y >= WINDOW_HEIGHT
+    ):
+        end_game()
+        return
+ 
+    for segment in snake:
+        if new_head.x == segment.x and new_head.y == segment.y:
+            end_game()
+            return
+ 
+    snake.insert(0, new_head)
+ 
+ 
+    if new_head.x == food.x and new_head.y == food.y:
+        score += 1
+        spawn_food()
+    else:
+        snake.pop()  # remove tail if no food eaten
+ 
+    draw()
+    window.after(SPEED, move)
+ 
+ 
+def spawn_food():
+ 
+    global food
+    while True:
+        new_food = Tile(random.randint(0, COLS - 1) * TILE_SIZE, random.randint(0, ROWS - 1) * TILE_SIZE)
+        if all(segment.x != new_food.x or segment.y != new_food.y for segment in snake):
+            food = new_food
+            break
+ 
+ 
+def change_direction(event):
+   
+    global direction
+    key = event.keysym
+    opposites = {"Up": "Down", "Down": "Up", "Left": "Right", "Right": "Left"}
+    if key in opposites and direction != opposites[key]:
+        direction = key
+ 
+ 
+def end_game():
+ 
+    global game_over
+    game_over = True
+    canvas.create_text(
+        WINDOW_WIDTH / 2,
+        WINDOW_HEIGHT / 2,
+        fill="white",
+        text=f"Game Over!\nFinal Score: {score}\nPress SPACE to restart",
+        font=("Arial", 18, "bold"),
+        justify="center",
+    )
+ 
+ 
+def restart(event=None):
+ 
+    global snake, food, direction, game_over, score
+    snake = [Tile(5 * TILE_SIZE, 5 * TILE_SIZE)]
+    food = Tile(random.randint(0, COLS - 1) * TILE_SIZE, random.randint(0, ROWS - 1) * TILE_SIZE)
+    direction = "Right"
+    game_over = False
+    score = 0
+    draw()
+    move()
+ 
+ 
+window.bind("<Up>", change_direction)
+window.bind("<Down>", change_direction)
+window.bind("<Left>", change_direction)
+window.bind("<Right>", change_direction)
+window.bind("<space>", restart)
+ 
+ 
+draw()
+move()
+ 
+window.mainloop()
+ 
